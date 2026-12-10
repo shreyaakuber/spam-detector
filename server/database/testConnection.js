@@ -1,5 +1,6 @@
+require('dotenv').config({ quiet: true });
 const mongoose = require('mongoose');
-const connectDB = require('./db');
+const connectDB = require('../src/config/db');
 
 (async () => {
     try {

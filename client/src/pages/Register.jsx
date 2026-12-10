@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { api, saveAuth, isLoggedIn } from "../api.js";
-import { SparkleIcon } from "../components/NavBar.jsx";
+import AuthLayout from "../components/AuthLayout.jsx";
 
 export default function Register() {
   const navigate = useNavigate();
@@ -18,38 +18,33 @@ export default function Register() {
     setError("");
     setLoading(true);
     try {
-      const data = await api("/api/auth/register", { method: "POST", body: { name, email, password } });
-      saveAuth(data);
+      saveAuth(await api("/api/auth/register", { method: "POST", body: { name, email, password } }));
       navigate("/check", { replace: true });
     } catch (err) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="page center">
-      <form className="card auth-card" onSubmit={onSubmit}>
-        <div className="auth-logo">
-          <SparkleIcon size={32} />
-          <span>Spam Sprite</span>
-        </div>
-        <h1>Join the sprite!</h1>
+    <AuthLayout>
+      <form onSubmit={onSubmit}>
+        <h2>Create an account</h2>
         <label htmlFor="name">Name</label>
-        <input id="name" type="text" value={name} onChange={(e) => setName(e.target.value)} required autoComplete="name" />
+        <input id="name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={100} autoComplete="name" />
         <label htmlFor="email">Email</label>
         <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
         <label htmlFor="password">Password</label>
-        <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="new-password" />
+        <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required minLength={8} aria-describedby="pw-hint" autoComplete="new-password" />
+        <p className="hint" id="pw-hint">At least 8 characters</p>
+        {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" type="submit" disabled={loading}>
-          {loading ? "Creating..." : "Create account"}
+          {loading ? "Creating account..." : "Create account"}
         </button>
-        {error && <p className="form-error" role="alert">{error}</p>}
         <p className="switch">
-          Already have an account? <Link to="/login">Sniff in</Link>
+          Already have an account? <Link to="/login">Log in</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

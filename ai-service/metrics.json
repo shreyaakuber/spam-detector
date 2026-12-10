@@ -1,0 +1,45 @@
+{
+  "baseline_uci": {
+    "accuracy": 0.9516,
+    "precision": 1.0,
+    "recall": 0.6183,
+    "f1": 0.7642,
+    "tn": 903,
+    "fp": 0,
+    "fn": 50,
+    "tp": 81
+  },
+  "final_uci": {
+    "accuracy": 0.9865,
+    "precision": 0.9535,
+    "recall": 0.9389,
+    "f1": 0.9462,
+    "tn": 897,
+    "fp": 6,
+    "fn": 8,
+    "tp": 123
+  },
+  "baseline_indian": {
+    "accuracy": 0.5667,
+    "precision": 1.0,
+    "recall": 0.1333,
+    "f1": 0.2353,
+    "tn": 15,
+    "fp": 0,
+    "fn": 13,
+    "tp": 2
+  },
+  "final_indian": {
+    "accuracy": 0.9,
+    "precision": 0.875,
+    "recall": 0.9333,
+    "f1": 0.9032,
+    "tn": 13,
+    "fp": 2,
+    "fn": 1,
+    "tp": 14
+  },
+  "train_size": 4294,
+  "uci_test_size": 1034,
+  "indian_test_size": 30
+}

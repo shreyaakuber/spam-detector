@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { api, saveAuth, isLoggedIn } from "../api.js";
-import { SparkleIcon } from "../components/NavBar.jsx";
+import AuthLayout from "../components/AuthLayout.jsx";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -17,36 +17,30 @@ export default function Login() {
     setError("");
     setLoading(true);
     try {
-      const data = await api("/api/auth/login", { method: "POST", body: { email, password } });
-      saveAuth(data);
+      saveAuth(await api("/api/auth/login", { method: "POST", body: { email, password } }));
       navigate("/check", { replace: true });
     } catch (err) {
       setError(err.message);
-    } finally {
       setLoading(false);
     }
   }
 
   return (
-    <div className="page center">
-      <form className="card auth-card" onSubmit={onSubmit}>
-        <div className="auth-logo">
-          <SparkleIcon size={32} />
-          <span>Spam Sprite</span>
-        </div>
-        <h1>Welcome back!</h1>
+    <AuthLayout>
+      <form onSubmit={onSubmit}>
+        <h2>Log in</h2>
         <label htmlFor="email">Email</label>
         <input id="email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} required autoComplete="email" />
         <label htmlFor="password">Password</label>
         <input id="password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} required autoComplete="current-password" />
+        {error && <p className="error" role="alert">{error}</p>}
         <button className="btn" type="submit" disabled={loading}>
-          {loading ? "Sniffing in..." : "Sniff in"}
+          {loading ? "Logging in..." : "Log in"}
         </button>
-        {error && <p className="form-error" role="alert">{error}</p>}
         <p className="switch">
           New here? <Link to="/register">Create an account</Link>
         </p>
       </form>
-    </div>
+    </AuthLayout>
   );
 }

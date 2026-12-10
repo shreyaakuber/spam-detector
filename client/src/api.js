@@ -1,4 +1,5 @@
-const BASE = import.meta.env.VITE_API_URL || "http://localhost:5000";
+// Set VITE_API_URL on Vercel to the live API address.
+const BASE = (import.meta.env.VITE_API_URL || "http://localhost:5000").replace(/\/$/, "");
 
 export function getUser() {
   try {
@@ -35,15 +36,15 @@ export async function api(path, { method = "GET", body } = {}) {
       body: body ? JSON.stringify(body) : undefined,
     });
   } catch {
-    throw new Error("Cannot reach the server. Is the backend running?");
+    throw new Error("Cannot reach the server. Check your internet and try again.");
   }
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && token) {
     // Logged-in request rejected: session is no longer valid.
     clearAuth();
     window.location.assign("/login");
-    throw new Error("Please log in again.");
+    throw new Error("Your session has ended. Log in again.");
   }
-  if (!res.ok) throw new Error(data.error || "Something went wrong");
+  if (!res.ok) throw new Error(data.error || "The server could not complete that. Try again.");
   return data;
 }

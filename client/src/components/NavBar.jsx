@@ -1,17 +1,12 @@
 import { NavLink, useNavigate } from "react-router-dom";
 import { clearAuth, getUser } from "../api.js";
 
-export function SparkleIcon({ size = 26 }) {
+export function Logo() {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        d="M12 2c.6 4.6 2.4 8.4 3.6 8.4 1-.2 4.4 1.2 6.4 1.6-2 .4-5.4 1.8-6.4 1.6-1.2 0-3 3.8-3.6 8.4-.6-4.6-2.4-8.4-3.6-8.4C7.4 13.4 4 12 2 11.6c2-.4 5.4-1.8 6.4-1.6 1.2 0 3-3.8 3.6-8z"
-        fill="#FFF9FB"
-        stroke="#5B3A68"
-        strokeWidth="1.6"
-        strokeLinejoin="round"
-      />
-    </svg>
+    <span className="logo">
+      <img src="/icon.svg" alt="" width="28" height="28" />
+      Spam Detector
+    </span>
   );
 }
 
@@ -24,24 +19,33 @@ export default function NavBar() {
     navigate("/login", { replace: true });
   }
 
+  const links = [
+    ["/check", "Check"],
+    ["/history", "History"],
+    ["/insights", "Insights"],
+    ...(user?.role === "admin" ? [["/admin", "Admin"]] : []),
+  ];
+
   return (
     <header className="navbar">
-      <div className="brand">
-        <SparkleIcon />
-        <span>Spam Sprite</span>
+      <div className="navbar-inner">
+        <Logo />
+        <nav aria-label="Main">
+          {links.map(([to, name]) => (
+            <NavLink key={to} to={to} className="nav-link">
+              {name}
+            </NavLink>
+          ))}
+        </nav>
+        <div className="nav-user">
+          <NavLink to="/account" className="nav-link">
+            {user?.name || "Account"}
+          </NavLink>
+          <button type="button" className="btn-quiet" onClick={logout}>
+            Log out
+          </button>
+        </div>
       </div>
-      <nav className="tabs">
-        <NavLink to="/check" className={({ isActive }) => "tab" + (isActive ? " active" : "")}>
-          Check
-        </NavLink>
-        <NavLink to="/history" className={({ isActive }) => "tab" + (isActive ? " active" : "")}>
-          History
-        </NavLink>
-        <span className="hi">Hi, {user?.name || "friend"}!</span>
-        <button type="button" className="chip sky" onClick={logout}>
-          Log out
-        </button>
-      </nav>
     </header>
   );
 }

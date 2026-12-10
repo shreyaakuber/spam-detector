@@ -1,13 +1,16 @@
-import { Navigate } from "react-router-dom";
-import { isLoggedIn } from "../api.js";
+import { Navigate, Outlet } from "react-router-dom";
+import { getUser, isLoggedIn } from "../api.js";
 import NavBar from "./NavBar.jsx";
 
-export default function ProtectedRoute({ children }) {
+export default function ProtectedRoute({ adminOnly = false }) {
   if (!isLoggedIn()) return <Navigate to="/login" replace />;
+  if (adminOnly && getUser()?.role !== "admin") return <Navigate to="/check" replace />;
   return (
-    <div className="page">
+    <>
       <NavBar />
-      <main className="container">{children}</main>
-    </div>
+      <main className="container">
+        <Outlet />
+      </main>
+    </>
   );
 }

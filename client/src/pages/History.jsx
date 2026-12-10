@@ -1,34 +1,29 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { api } from "../api.js";
+import Message from "../components/Message.jsx";
 
 const FILTERS = [
-  { name: "All", cls: "lavender" },
-  { name: "Spam", cls: "pink" },
-  { name: "Ham", cls: "mint" },
+  { name: "All", test: () => true },
+  { name: "Spam", test: (i) => i.label === "spam" },
+  { name: "Safe", test: (i) => i.label === "ham" },
+  { name: "Marked wrong", test: (i) => i.feedback === false },
 ];
 
-function formatDate(iso) {
-  const d = new Date(iso);
-  if (isNaN(d)) return "";
-  return d.toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" });
-}
-
-function feedbackText(f) {
-  if (f === true) return "Spot on";
-  if (f === false) return "Not quite";
-  return "Not rated";
-}
+const formatDate = (iso) =>
+  new Date(iso).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
 export default function History() {
   const [items, setItems] = useState([]);
-  const [filter, setFilter] = useState("All");
+  const [filter, setFilter] = useState(FILTERS[0]);
+  const [search, setSearch] = useState("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let alive = true;
     api("/api/history")
-      .then((data) => alive && setItems(Array.isArray(data) ? data : []))
+      .then((data) => alive && setItems(data))
       .catch((err) => alive && setError(err.message))
       .finally(() => alive && setLoading(false));
     return () => {
@@ -36,49 +31,85 @@ export default function History() {
     };
   }, []);
 
-  const shown = items.filter((i) => filter === "All" || i.label === filter.toLowerCase());
+  async function rate(checkId, correct) {
+    setError("");
+    try {
+      await api(`/api/history/${checkId}`, { method: "PUT", body: { correct } });
+      setItems((list) => list.map((i) => (i.checkId === checkId ? { ...i, feedback: correct } : i)));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function remove(checkId) {
+    setError("");
+    try {
+      await api(`/api/history/${checkId}`, { method: "DELETE" });
+      setItems((list) => list.filter((i) => i.checkId !== checkId));
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  const shown = items.filter((i) => filter.test(i) && i.message.toLowerCase().includes(search.trim().toLowerCase()));
 
   return (
-    <section>
-      <h1 className="big">Your sniff history</h1>
-      <p className="soft">Everything the sprite has checked for you.</p>
-      <div className="chip-row">
-        {FILTERS.map((f) => (
-          <button
-            key={f.name}
-            type="button"
-            className={"chip round " + f.cls + (filter === f.name ? " selected" : "")}
-            aria-pressed={filter === f.name}
-            onClick={() => setFilter(f.name)}
-          >
-            {f.name}
-          </button>
-        ))}
+    <>
+      <h1>History</h1>
+      <div className="toolbar">
+        <div className="filters">
+          {FILTERS.map((f) => (
+            <button key={f.name} type="button" className="chip" aria-pressed={filter.name === f.name} onClick={() => setFilter(f)}>
+              {f.name} ({items.filter(f.test).length})
+            </button>
+          ))}
+        </div>
+        <input type="search" placeholder="Search messages" aria-label="Search messages" value={search} onChange={(e) => setSearch(e.target.value)} />
       </div>
 
-      {loading && <p className="soft">Loading...</p>}
-      {error && <p className="form-error" role="alert">{error}</p>}
-      {!loading && !error && shown.length === 0 && (
-        <p className="empty">No checks yet, go sniff something out!</p>
+      {error && <p className="error" role="alert">{error}</p>}
+      {loading && <p>Loading your checks...</p>}
+      {!loading && !error && items.length === 0 && (
+        <p>You have not checked anything yet. <Link to="/check">Check your first message</Link></p>
       )}
+      {items.length > 0 && shown.length === 0 && <p>No messages match.</p>}
 
-      <div className="history-list">
-        {shown.map((i) => {
-          const spam = i.label === "spam";
-          return (
-            <article key={i.checkId} className={"history-item " + (spam ? "spam" : "ham")}>
-              <span className={"badge " + (spam ? "badge-spam" : "badge-ham")}>{spam ? "SPAM" : "HAM"}</span>
-              <div className="history-text">
-                <p className="history-msg" title={i.message}>{i.message}</p>
-                <p className="history-meta">
-                  {Math.round(i.confidence * 100)}% sure, {formatDate(i.createdAt)}
-                </p>
-              </div>
-              <span className="badge badge-butter">{feedbackText(i.feedback)}</span>
-            </article>
-          );
-        })}
+      <ul className="history">
+        {shown.map((item) => (
+          <Row key={item.checkId} item={item} onRate={rate} onRemove={remove} />
+        ))}
+      </ul>
+    </>
+  );
+}
+
+function Row({ item, onRate, onRemove }) {
+  const [confirming, setConfirming] = useState(false);
+  const id = item.checkId;
+
+  return (
+    <li>
+      <div className="row-verdict">
+        <span className={`tag ${item.label}`}>{item.label === "spam" ? "Spam" : "Safe"}</span>
+        <span className="row-meta">{Math.min(99, Math.round(item.confidence * 100))}% sure</span>
+        <span className="row-meta">{formatDate(item.createdAt)}</span>
       </div>
-    </section>
+      <Message text={item.message} keywords={item.keywords} />
+      <div className="row-actions">
+        {confirming ? (
+          <>
+            <span>Delete this check?</span>
+            <button type="button" className="chip danger" onClick={() => onRemove(id)}>Delete</button>
+            <button type="button" className="chip" onClick={() => setConfirming(false)}>Keep</button>
+          </>
+        ) : (
+          <>
+            <button type="button" className="chip" aria-pressed={item.feedback === true} onClick={() => onRate(id, true)}>Correct</button>
+            <button type="button" className="chip" aria-pressed={item.feedback === false} onClick={() => onRate(id, false)}>Wrong</button>
+            <button type="button" className="btn-quiet" onClick={() => setConfirming(true)}>Delete</button>
+          </>
+        )}
+      </div>
+    </li>
   );
 }
